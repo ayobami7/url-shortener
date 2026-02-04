@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>URL Shortener</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <h1> URL Shortener</h1>
+    
+    <form id="shortenForm">
+        <input type="text" id="longUrl" placeholder="Enter long URL (e.g., https://example.com)" required>
+        <input type="text" id="customId" placeholder="Custom short ID (optional)">
+        <button type="submit">Shorten URL</button>
+    </form>
+    
+    <div id="result" class="result"></div>
+    
+    <div class="url-list">
+        <h2>All Shortened URLs</h2>
+        <div id="urlList"></div>
+    </div>
+    
+    <script>
+        const form = document.getElementById('shortenForm');
+        const result = document.getElementById('result');
+        const urlList = document.getElementById('urlList');
+        
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const longUrl = document.getElementById('longUrl').value;
+            const customId = document.getElementById('customId').value;
+            
+            const response = await fetch('/shorten', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ 
+                    url: longUrl,
+                    custom_id: customId || undefined
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (response.ok) {
+                result.className = 'result';
+                result.innerHTML = `
+                    <strong>✅ Success!</strong><br>
+                    Short URL: <a href="${data.short_url}" target="_blank">${data.short_url}</a><br>
+                    <small>ID: ${data.short_id}</small>
+                `;
+                result.style.display = 'block';
+                form.reset();
+                loadUrls();
+            } else {
+                result.className = 'result error';
+                result.innerHTML = `<strong> Error:</strong> ${data.error}`;
+                result.style.display = 'block';
+            }
+        });
+        
+        async function loadUrls() {
+            const response = await fetch('/api/urls');
+            const data = await response.json();
+            
+            if (data.urls.length === 0) {
+                urlList.innerHTML = '<p>No URLs shortened yet.</p>';
+                return;
+            }
+            
+            urlList.innerHTML = data.urls.map(item => `
+                <div class="url-item">
+                    <strong>${item.short_id}</strong> → ${item.long_url}<br>
+                    <small>Short: <a href="${item.short_url}" target="_blank">${item.short_url}</a></small>
+                </div>
+            `).join('');
+        }
+        
+        loadUrls();
+    </script>
+</body>
+</html>
